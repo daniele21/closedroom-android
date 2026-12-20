@@ -16,7 +16,10 @@ finish() {
 trap finish EXIT
 device install ClosedRoom-AudioLab-0.2.apk
 device install smoke.apk
-device shell am instrument -w "$pkg.test/.LabSmoke" | tee /dev/stderr | grep -F 'result=LAB_FIXTURE_OK'
+result=$(device shell am instrument -w "$pkg.test/.LabSmoke" | tr -d '\r')
+printf '%s\n' "$result"
+grep -Fxq 'INSTRUMENTATION_RESULT: result=LAB_FIXTURE_OK' <<<"$result"
+grep -Fxq 'INSTRUMENTATION_CODE: -1' <<<"$result"
 finish
 trap - EXIT
 packages=$(device shell pm list packages "$pkg")
