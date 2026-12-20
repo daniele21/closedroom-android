@@ -6,21 +6,23 @@ serial="${ANDROID_SERIAL:-$(adb get-serialno)}"
 [[ "$serial" == emulator-* ]] || exit 2
 device() { adb -s "$serial" "$@"; }
 [[ "$(device shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || exit 2
-pkg=app.closedroom.audiolab
-packages=$(device shell pm list packages "$pkg")
+pkg=app.closedroom.audiolab3
+packages=$(device shell pm list packages app.closedroom.audiolab)
+packages=$(printf "%s" "$packages" | tr -d "\r" | grep -Ex "package:app[.]closedroom[.](audiolab3|audiolab[.]test)" || true)
 [[ -z "$packages" ]] || { echo "Use a clean emulator" >&2; exit 2; }
 finish() {
-    device uninstall "$pkg.test" || true
+    device uninstall "app.closedroom.audiolab.test" || true
     device uninstall "$pkg" || true
 }
 trap finish EXIT
-device install ClosedRoom-AudioLab-0.2.apk
+device install ClosedRoom-AudioLab-0.3.apk
 device install smoke.apk
-result=$(device shell am instrument -w "$pkg.test/.LabSmoke" | tr -d '\r')
+result=$(device shell am instrument -w "app.closedroom.audiolab.test/.LabSmoke" | tr -d '\r')
 printf '%s\n' "$result"
 grep -Fxq 'INSTRUMENTATION_RESULT: result=LAB_FIXTURE_OK' <<<"$result"
 grep -Fxq 'INSTRUMENTATION_CODE: -1' <<<"$result"
 finish
 trap - EXIT
-packages=$(device shell pm list packages "$pkg")
+packages=$(device shell pm list packages app.closedroom.audiolab)
+packages=$(printf "%s" "$packages" | tr -d "\r" | grep -Ex "package:app[.]closedroom[.](audiolab3|audiolab[.]test)" || true)
 [[ -z "$packages" ]]

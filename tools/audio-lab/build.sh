@@ -21,16 +21,17 @@ javac --release 11 -encoding UTF-8 -cp "$platform" -d "$tmp/classes" src/*.java
 "$bt/zipalign" -f 4 "$tmp/app.apk" "$tmp/aligned.apk"
 keytool -genkeypair -alias lab -keystore "$tmp/test.jks" -storepass android -keypass android \
   -keyalg RSA -keysize 3072 -validity 365 -dname "CN=ClosedRoom Lab Test"
-apk="$tmp/ClosedRoom-AudioLab-0.2.apk"
+apk="$tmp/ClosedRoom-AudioLab-0.3.apk"
 "$bt/apksigner" sign --ks "$tmp/test.jks" --ks-pass pass:android --out "$apk" "$tmp/aligned.apk"
 "$bt/apksigner" verify --verbose "$apk"
 "$bt/zipalign" -c 4 "$apk"
 "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml >"$tmp/manifest"
-if grep -q 'uses-permission' "$tmp/manifest"; then echo "Unexpected permission" >&2; exit 1; fi
+[[ "$(grep -c uses-permission "$tmp/manifest")" == 1 ]]
+grep -q android.permission.RECORD_AUDIO "$tmp/manifest"
 grep -q 'android.intent.action.SEND' "$tmp/manifest"
 unzip -tq "$apk"
 mv "$apk" build/
-echo "Verified build/ClosedRoom-AudioLab-0.2.apk"
+echo "Verified build/ClosedRoom-AudioLab-0.3.apk"
 
 # Same disposable signing key for the companion instrumentation APK.
 javac --release 11 -encoding UTF-8 -cp "$platform" -d "$tmp/tests" test/LabSmoke.java

@@ -6,6 +6,12 @@ import android.content.res.AssetFileDescriptor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Build;
+import android.os.ParcelFileDescriptor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -28,6 +34,10 @@ public final class Lab extends Activity {
     private boolean ready, visible;
     private String export;
     private Uri shared;
+    private final Handler timer = new Handler(android.os.Looper.getMainLooper());
+    private MediaRecorder recorder;
+    private ParcelFileDescriptor memo;
+    private boolean checking;
 
     private int dp(int x) { return Math.round(x * getResources().getDisplayMetrics().density); }
     private TextView text(String label, int size, int color) {
@@ -86,6 +96,7 @@ public final class Lab extends Activity {
     }
 
     private void reset(String title) {
+        discard();
         revision++;
         if (job != null) job.cancel(true);
         ready = false;
@@ -93,12 +104,14 @@ public final class Lab extends Activity {
         player = null;
         body.removeAllViews();
         scroll.scrollTo(0, 0);
-        text("CLOSEDROOM     /     AUDIO LAB    0.2", 13, BLUE).setLetterSpacing(.08f);
+        text("CLOSEDROOM     /     AUDIO LAB    0.3", 13, BLUE).setLetterSpacing(.08f);
         text(title, 28, INK);
     }
 
     private void home(String message) {
+        checking = false;
         reset("Prova in cuffia");
+        action("Controlla Bluetooth", true, this::checkRoute);
         text("Apri una registrazione di prova e controlla se si capiscono entrambe le voci.", 17, DIM);
         if (!message.isEmpty()) text(message, 16, 0xff9f3308);
         if (shared != null) action("Analizza il file condiviso", true, () -> open(shared));
@@ -110,7 +123,111 @@ public final class Lab extends Activity {
         text("1   Concordate la prova da stanze diverse. Controlla che l’audio resti nelle cuffie con il telefono distante.", 16, DIM);
         text("2   Dite due frasi distinte a turno, poi parlate insieme. Interrompi se uno di voi non sente più l’altro.", 16, DIM);
         text("3   Dopo la chiamata verifica il microfono. Riascolta le due frasi e cancella i file di prova.", 16, DIM);
-        text("\nSolo analisi locale. Il laboratorio non registra, non copia l’audio e non richiede microfono o rete.", 14, TEAL);
+        text("\nNessuna registrazione di telefonate. Microfono facoltativo per un test locale dopo la chiamata. Nessun accesso alla rete.", 14, TEAL);
+    }
+
+    private AudioManager audio() { return getSystemService(AudioManager.class); }
+
+    private String route() {
+        if (Build.VERSION.SDK_INT < 31) return "Percorso non disponibile su questa versione.";
+        AudioDeviceInfo d = audio().getCommunicationDevice();
+        if (d == null) return "Percorso di comunicazione sconosciuto";
+        switch (d.getType()) {
+            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO: return "Bluetooth classico";
+            case AudioDeviceInfo.TYPE_BLE_HEADSET: return "Cuffie Bluetooth LE";
+            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE: return "Auricolare del telefono";
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER: return "Altoparlante";
+            default: return "Altro dispositivo";
+        }
+    }
+
+    private void checkRoute() {
+        checking = true;
+        reset("Controllo Bluetooth");
+        try { text(route(), 20, TEAL); }
+        catch (RuntimeException e) { text("Percorso sconosciuto", 17, DIM); }
+        text("È il percorso di comunicazione segnalato ora da Android. Non conferma che la voce remota sia registrabile.", 15, DIM);
+        boolean granted = checkSelfPermission("android.permission.CAPTURE_AUDIO_OUTPUT") == 0;
+        text(granted ? "Accesso di sistema da verificare" : "Audio telefonata non accessibile", 18, INK);
+        text("Questa versione non registra le chiamate. Dopo aver riagganciato puoi verificare se il microfono funziona.", 16, DIM);
+        action("Aggiorna percorso", false, this::checkRoute);
+        action("Test microfono · 10 secondi", true, this::startMemo);
+        action("Torna al laboratorio", false, () -> home(""));
+        status = text("Il test si cancella quando lasci questa schermata.", 15, DIM);
+    }
+
+    private void startMemo() {
+        if (!visible || audio().getMode() != AudioManager.MODE_NORMAL) {
+            status.setText("Termina la chiamata o la comunicazione audio prima del test.");
+            return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) {
+            status.setText("Dopo il consenso, premi di nuovo Test microfono per iniziare.");
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 3);
+            return;
+        }
+        reset("Test microfono");
+        try {
+            // Unlink before writing. Only the open file descriptor keeps the memo alive.
+            File tmp = File.createTempFile("memo", ".m4a", getCacheDir());
+            memo = ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_WRITE);
+            if (!tmp.delete()) throw new IOException();
+            recorder = new MediaRecorder();
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setOutputFile(memo.getFileDescriptor());
+            recorder.setMaxDuration(11000);
+            recorder.prepare();
+            recorder.start();
+            status = text("Registrazione locale in corso. Pronuncia una breve frase.", 17, TEAL);
+            action("Stop e riascolto", true, this::stopMemo);
+            action("Annulla ed elimina", false, this::checkRoute);
+            timer.post(new Runnable() {
+                int ticks;
+                public void run() {
+                    if (recorder == null) return;
+                    if (audio().getMode() != AudioManager.MODE_NORMAL) { checkRoute(); return; }
+                    if (ticks++ >= 40) { stopMemo(); return; }
+                    timer.postDelayed(this, 250);
+                }
+            });
+        } catch (Exception e) { checkRoute(); status.setText("Microfono non disponibile."); }
+    }
+
+    private void stopMemo() {
+        if (recorder == null) return;
+        try {
+            recorder.stop();
+            recorder.release();
+            recorder = null;
+            timer.removeCallbacksAndMessages(null);
+            body.removeAllViews();
+            text("Verifica il microfono", 24, INK);
+            text("Ascolta la frase prima di confermare che il microfono funziona.", 16, DIM);
+            status = text("Preparazione…", 15, TEAL);
+            Button play = action("Riascolta il test", true, () -> listen(1, 1, "Test locale"));
+            action("Elimina e torna", false, this::checkRoute);
+            player = new MediaPlayer();
+            player.setDataSource(memo.getFileDescriptor(), 0, memo.getStatSize());
+            player.setOnPreparedListener(p -> {
+                if (player == p) { ready = true; status.setText("Ascolto disponibile"); }
+            });
+            player.setOnErrorListener((p, a, b) -> {
+                if (p == player) playbackFailed(play);
+                return true;
+            });
+            player.prepareAsync();
+        } catch (Exception e) { checkRoute(); status.setText("Test incompleto. Riprova dopo la chiamata."); }
+    }
+
+    private void discard() {
+        timer.removeCallbacksAndMessages(null);
+        if (recorder != null) { recorder.release(); recorder = null; }
+        if (memo != null) {
+            try { memo.close(); } catch (IOException ignored) {}
+            memo = null;
+        }
     }
 
     private void pick(Intent i, int request) {
@@ -267,9 +384,10 @@ public final class Lab extends Activity {
         status.setText(label);
     }
 
-    @Override protected void onResume() { super.onResume(); visible = true; }
+    @Override protected void onResume() { super.onResume(); visible = true; if (checking && memo == null) checkRoute(); }
     @Override protected void onPause() {
         visible = false;
+        if (memo != null) checkRoute();
         if (ready && player.isPlaying()) {
             player.pause();
             status.setText("In pausa");
@@ -279,6 +397,7 @@ public final class Lab extends Activity {
     @Override protected void onDestroy() {
         revision++;
         if (player != null) player.release();
+        discard();
         worker.shutdownNow();
         super.onDestroy();
     }

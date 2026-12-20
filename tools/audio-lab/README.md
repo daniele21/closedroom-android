@@ -1,6 +1,12 @@
-# ClosedRoom Audio Lab 0.2
+# ClosedRoom Audio Lab 0.3
 
-An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. It never records a call. It has a separate package from Lab 0.1 and from the future product.
+An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. It never records a call. It has a separate package from Lab 0.1/0.2 and from the future product.
+
+## Bluetooth and microphone recovery
+
+Use Controlla Bluetooth to inspect the communication route reported by Android 12+ without changing it. The system can return a default or unknown route. A connected headset cannot prove capture. This APK lacks privileged call audio access. It cannot replace G1.
+
+After hang-up, explicitly start a microphone check in normal audio mode. Only this test needs microphone permission. The user must press again after granting access. Speak for up to ten seconds, stop, replay and delete. The temporary file is unlinked before recording. Leaving the activity releases the memo and entering call mode interrupts the check. The platform selects the microphone. No test result certifies a particular input device.
 
 ## On the phone
 
@@ -15,10 +21,10 @@ An optional Android diagnostic for listening to an agreed test call **after hang
 - Statistics use decoded frames. Duration is frame count divided by sample rate. Each channel shows a peak envelope and full-track RMS in dBFS. The silence estimate counts frames in 20 ms windows below −50 dBFS, including the final partial window. This is a diagnostic threshold, not a speech classifier.
 - Stereo statistics include exact equality of decoded samples and signed zero-lag Pearson correlation. A constant channel has undefined correlation. Absolute correlation ≥0.995 flags potential redundancy, including polarity inversion. A duplicated stereo mix can still contain both voices. A silent channel is not evidence that a specific participant was silent.
 - Up to 512 peak bins per channel. Analysis is off the UI thread, bounded at 60 minutes plus one second of timing tolerance or 512 MiB decoded, whichever comes first. The decode loop checks a two-minute deadline between operations. Closing interrupts processing. Playback pauses when the app leaves the foreground. Results are transient.
-- No manifest permissions, backup, call log, recording, tracking, audio export or automatic transfer. Local file picker, explicit confirmation for incoming shares. The optional report contains only technical measurements, expected length if entered and unverified voice/route labels. No path, identifiers, waveform, text or audio. A user-selected file provider is external to this app.
+- Optional RECORD_AUDIO only. No backup, call log, call recording, tracking, audio export or automatic transfer. Local file picker, explicit confirmation for incoming shares. The optional report contains only technical measurements, expected length if entered and unverified voice/route labels. No path, identifiers, waveform, text or audio. A user-selected file provider is external to this app.
 
 ## Device-free and emulator verification
 
-From the repository root, with JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Python 3, zip and unzip, set ANDROID_HOME and run `tools/audio-lab/build.sh`. This runs synthetic JVM assertions including 30 minutes at 48 kHz under a 32 MiB heap, builds the lab, verifies no permissions, alignment and signature, and builds a matching instrumentation package. Outputs are local in `tools/audio-lab/build/`. Each build uses an ephemeral test key. Reinstalling a different build may require removing the old lab package.
+From the repository root, with JDK 17, Android SDK Platform 35, Build Tools 35.0.0, Python 3, zip and unzip, set ANDROID_HOME and run `tools/audio-lab/build.sh`. This runs synthetic JVM assertions including 30 minutes at 48 kHz under a 32 MiB heap, builds the lab, checks the microphone-only permission list, alignment and signature, and builds a matching instrumentation package. Outputs are local in `tools/audio-lab/build/`. Each build uses an ephemeral test key. Reinstalling a different build may require removing the old lab package.
 
-Run `tools/audio-lab/test/emulator.sh` against a clean disposable Android emulator with adb on PATH. The test only opens the packaged synthetic control, checks duration, silence, playback controls and duration comparison, closes the file, and uninstalls both packages. No call, device recording, audio extraction or display capture. This assertion-only diagnostic harness cannot replace the physical call test or the product's later release evidence.
+Run `tools/audio-lab/test/emulator.sh` against a clean disposable Android emulator with adb on PATH. The test checks the restricted audio status, opens the packaged synthetic control, checks duration, silence, playback controls and duration comparison, closes the file, and uninstalls both packages. No call, device recording, audio extraction or display capture. This assertion-only diagnostic harness cannot replace the physical call test or the product's later release evidence.
