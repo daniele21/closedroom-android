@@ -92,6 +92,7 @@ public final class Lab extends Activity {
                 if (u != null && "content".equals(u.getScheme())) shared = u;
             } catch (RuntimeException ignored) { /* Fall back to the local picker. */ }
         }
+        sample(true).delete();
         home("");
     }
 
@@ -104,16 +105,26 @@ public final class Lab extends Activity {
         player = null;
         body.removeAllViews();
         scroll.scrollTo(0, 0);
-        text("CLOSEDROOM     /     AUDIO LAB    0.3", 13, BLUE).setLetterSpacing(.08f);
+        text("CLOSEDROOM     /     AUDIO LAB    0.4", 13, BLUE).setLetterSpacing(.08f);
         text(title, 28, INK);
     }
 
     private void home(String message) {
         checking = false;
-        reset("Prova in cuffia");
+        reset("Audio Lab");
+        if (!message.isEmpty()) text(message, 16, 0xff9f3308);
+        if (sample(false).exists()) {
+            action("Riascolta e analizza la prova", true, () -> {
+                if (audio().getMode() == AudioManager.MODE_NORMAL) open(Uri.fromFile(sample(false)));
+                else home("Riaggancia prima di ascoltare.");
+            });
+            action("Elimina la prova", false, () -> new android.app.AlertDialog.Builder(this)
+                .setMessage("Eliminare la registrazione locale?")
+                .setPositiveButton("Elimina", (d, w) -> home(sample(false).delete() ? "Prova eliminata." : "Eliminazione non riuscita."))
+                .setNegativeButton("Annulla", null).show());
+        } else action("Registra in vivavoce", true, this::speakerTest);
         action("Controlla Bluetooth", true, this::checkRoute);
         text("Apri una registrazione di prova e controlla se si capiscono entrambe le voci.", 17, DIM);
-        if (!message.isEmpty()) text(message, 16, 0xff9f3308);
         if (shared != null) action("Analizza il file condiviso", true, () -> open(shared));
         action("Apri audio locale", shared == null, () -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT)
             .setType("audio/*").putExtra(Intent.EXTRA_MIME_TYPES,
@@ -123,7 +134,7 @@ public final class Lab extends Activity {
         text("1   Concordate la prova da stanze diverse. Controlla che l’audio resti nelle cuffie con il telefono distante.", 16, DIM);
         text("2   Dite due frasi distinte a turno, poi parlate insieme. Interrompi se uno di voi non sente più l’altro.", 16, DIM);
         text("3   Dopo la chiamata verifica il microfono. Riascolta le due frasi e cancella i file di prova.", 16, DIM);
-        text("\nNessuna registrazione di telefonate. Microfono facoltativo per un test locale dopo la chiamata. Nessun accesso alla rete.", 14, TEAL);
+        text("\nSolo microfono ambiente. Nessun accesso diretto alla linea. Nessun accesso alla rete.", 14, TEAL);
     }
 
     private AudioManager audio() { return getSystemService(AudioManager.class); }
@@ -149,11 +160,109 @@ public final class Lab extends Activity {
         text("È il percorso di comunicazione segnalato ora da Android. Non conferma che la voce remota sia registrabile.", 15, DIM);
         boolean granted = checkSelfPermission("android.permission.CAPTURE_AUDIO_OUTPUT") == 0;
         text(granted ? "Accesso di sistema da verificare" : "Audio telefonata non accessibile", 18, INK);
-        text("Questa versione non registra le chiamate. Dopo aver riagganciato puoi verificare se il microfono funziona.", 16, DIM);
+        text("Il test vivavoce usa il microfono ambiente. Dopo aver riagganciato puoi verificare se il microfono funziona.", 16, DIM);
         action("Aggiorna percorso", false, this::checkRoute);
         action("Test microfono · 10 secondi", true, this::startMemo);
         action("Torna al laboratorio", false, () -> home(""));
         status = text("Il test si cancella quando lasci questa schermata.", 15, DIM);
+    }
+
+    private boolean sampling;
+    private static final int CAP_SECONDS = 120;
+    private File sample(boolean pending) {
+        return new File(getNoBackupFilesDir(), pending ? "trial.partial" : "trial.m4a");
+    }
+
+    private void speakerTest() {
+        reset("Prova in vivavoce");
+        text("Solo microfono ambiente. La voce remota deve uscire dall’altoparlante. Android può bloccare il microfono o filtrare l’altra voce.", 16, DIM);
+        text("1   Con il consenso di entrambi, avvia una telefonata e attiva il vivavoce.", 16, INK);
+        text("2   Torna qui e premi Registra. Parlate a turno. Tieni aperta questa schermata.", 16, INK);
+        text("3   Premi Stop prima di riagganciare. Riascolta solo a chiamata conclusa.", 16, INK);
+        action("Consenso di entrambi · Registra", true, this::beginTrial);
+        action("Indietro", false, () -> home(""));
+        status = text("Massimo 2 minuti. Una prova privata sul telefono fino alla cancellazione.", 15, TEAL);
+    }
+
+    private void beginTrial() {
+        if (!visible || sampling || sample(false).exists()) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) {
+            status.setText("Autorizza il microfono, poi premi di nuovo Registra.");
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 4);
+            return;
+        }
+        reset("Registrazione in corso");
+        sampling = true;
+        try {
+            recorder = new MediaRecorder();
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setOutputFile(sample(true));
+            recorder.setMaxDuration((CAP_SECONDS + 1) * 1000);
+            recorder.setOnErrorListener((r, what, extra) -> {
+                if (sampling && recorder == r) endTrial("Registrazione interrotta da Android.");
+            });
+            recorder.prepare();
+            recorder.start();
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            status = text("Verifica del microfono…", 19, TEAL);
+            text("Pronuncia una frase. Il livello indica il segnale complessivo. Solo il riascolto conferma se si sentono due voci.", 16, DIM);
+            action("Stop e conserva la prova", true, () -> endTrial(null));
+            action("Annulla ed elimina", false, () -> endTrial("Prova annullata."));
+            long start = android.os.SystemClock.elapsedRealtime();
+            boolean inCall = audio().getMode() == AudioManager.MODE_IN_CALL;
+            timer.post(new Runnable() {
+                boolean heard;
+                public void run() {
+                    if (!sampling) return;
+                    long ms = android.os.SystemClock.elapsedRealtime() - start;
+                    try {
+                        android.media.AudioRecordingConfiguration cfg = recorder.getActiveRecordingConfiguration();
+                        if (cfg != null && cfg.isClientSilenced()) {
+                            endTrial("Android ha silenziato il microfono. Prova interrotta.");
+                            return;
+                        }
+                        int peak = recorder.getMaxAmplitude();
+                        heard |= peak > 0;
+                        if (!heard && ms > 5000) {
+                            endTrial("Nessun segnale per 5 secondi. Il microfono potrebbe essere occupato.");
+                            return;
+                        }
+                        if (ms >= CAP_SECONDS * 1000L || (inCall && audio().getMode() != AudioManager.MODE_IN_CALL)) {
+                            endTrial(null);
+                            return;
+                        }
+                        status.setText(ms / 1000 + " s   ·   " + (peak > 0
+                            ? Math.round(20 * Math.log10(peak / 32768.0)) + " dBFS" : "nessun segnale"));
+                    } catch (RuntimeException e) {
+                        endTrial("Microfono non disponibile.");
+                        return;
+                    }
+                    timer.postDelayed(this, 250);
+                }
+            });
+        } catch (Exception e) {
+            endTrial("Android non ha consentito la registrazione. Nessuna prova salvata.");
+        }
+    }
+
+    private void endTrial(String error) {
+        if (!sampling) return;
+        sampling = false;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        try {
+            if (recorder != null) recorder.stop();
+        } catch (RuntimeException e) {
+            if (error == null) error = "Prova incompleta o troppo breve.";
+        } finally { discard(); }
+        if (error == null && sample(true).length() > 0 && !sample(false).exists()
+                && sample(true).renameTo(sample(false))) {
+            home("Prova disponibile. Verifica le due voci dopo aver riagganciato.");
+        } else {
+            sample(true).delete();
+            home(error == null ? "Salvataggio non riuscito." : error);
+        }
     }
 
     private void startMemo() {
@@ -265,6 +374,9 @@ public final class Lab extends Activity {
     }
 
     private AssetFileDescriptor input(Uri uri) throws IOException {
+        if (uri != null && uri.equals(Uri.fromFile(sample(false))))
+            return new AssetFileDescriptor(ParcelFileDescriptor.open(sample(false),
+                ParcelFileDescriptor.MODE_READ_ONLY), 0, sample(false).length());
         AssetFileDescriptor fd = uri == null ? getAssets().openFd("stereo.wav")
             : getContentResolver().openAssetFileDescriptor(uri, "r");
         if (fd == null) throw new IOException();
@@ -387,6 +499,7 @@ public final class Lab extends Activity {
     @Override protected void onResume() { super.onResume(); visible = true; if (checking && memo == null) checkRoute(); }
     @Override protected void onPause() {
         visible = false;
+        if (sampling) endTrial(null);
         if (memo != null) checkRoute();
         if (ready && player.isPlaying()) {
             player.pause();

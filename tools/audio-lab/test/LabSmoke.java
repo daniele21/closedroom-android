@@ -45,8 +45,11 @@ public final class LabSmoke extends Instrumentation {
         int result = Activity.RESULT_CANCELED;
         try {
             activity = startActivitySync(new Intent(Intent.ACTION_MAIN)
-                .setClassName("app.closedroom.audiolab3", "app.closedroom.audiolab.Lab")
+                .setClassName("app.closedroom.audiolab4", "app.closedroom.audiolab.Lab")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            expect("Registra in vivavoce", true);
+            expect("Consenso di entrambi", false);
+            expect("Indietro", true);
             expect("Controlla Bluetooth", true);
             expect("Audio telefonata non accessibile", false);
             expect("Torna al laboratorio", true);

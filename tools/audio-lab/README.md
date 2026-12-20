@@ -1,12 +1,18 @@
-# ClosedRoom Audio Lab 0.3
+# ClosedRoom Audio Lab 0.4
 
-An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. It never records a call. It has a separate package from Lab 0.1/0.2 and from the future product.
+An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. It can attempt a foreground acoustic recording with the ordinary microphone. It has a separate package from Lab 0.1/0.2/0.3 and from the future product.
+
+## Hands-free acoustic trial
+
+Select Registra in vivavoce. Agree the trial with the other participant, enable speakerphone in the phone app, then return to the lab and explicitly start. Keep the screen open and alternate two phrases. The system can deny or silence MIC during a carrier call. Acoustic echo cancellation can remove the remote voice even with a nonzero meter. No automatic route change, direct line access or fallback. A speakerphone result never qualifies G1.
+
+Stop before hanging up. Pausing the activity or reaching 120 seconds also stops the attempt. A detected muted input or no signal for the initial five seconds aborts it. A completed trial remains as one private M4A in no-backup storage until deleted. The app removes unfinished files at next launch. Hang up, review both phrases on the phone and delete the trial before starting another. Neither the file nor the meter certifies both voices.
 
 ## Bluetooth and microphone recovery
 
 Use Controlla Bluetooth to inspect the communication route reported by Android 12+ without changing it. The system can return a default or unknown route. A connected headset cannot prove capture. This APK lacks privileged call audio access. It cannot replace G1.
 
-After hang-up, explicitly start a microphone check in normal audio mode. Only this test needs microphone permission. The user must press again after granting access. Speak for up to ten seconds, stop, replay and delete. The temporary file is unlinked before recording. Leaving the activity releases the memo and entering call mode interrupts the check. The platform selects the microphone. No test result certifies a particular input device.
+After hang-up, explicitly start a microphone check in normal audio mode. Both microphone tests need microphone permission. The user must press again after granting access. Speak for up to ten seconds, stop, replay and delete. The temporary file is unlinked before recording. Leaving the activity releases the memo and entering call mode interrupts the check. The platform selects the microphone. No test result certifies a particular input device.
 
 ## On the phone
 
@@ -21,7 +27,7 @@ After hang-up, explicitly start a microphone check in normal audio mode. Only th
 - Statistics use decoded frames. Duration is frame count divided by sample rate. Each channel shows a peak envelope and full-track RMS in dBFS. The silence estimate counts frames in 20 ms windows below −50 dBFS, including the final partial window. This is a diagnostic threshold, not a speech classifier.
 - Stereo statistics include exact equality of decoded samples and signed zero-lag Pearson correlation. A constant channel has undefined correlation. Absolute correlation ≥0.995 flags potential redundancy, including polarity inversion. A duplicated stereo mix can still contain both voices. A silent channel is not evidence that a specific participant was silent.
 - Up to 512 peak bins per channel. Analysis is off the UI thread, bounded at 60 minutes plus one second of timing tolerance or 512 MiB decoded, whichever comes first. The decode loop checks a two-minute deadline between operations. Closing interrupts processing. Playback pauses when the app leaves the foreground. Results are transient.
-- Optional RECORD_AUDIO only. No backup, call log, call recording, tracking, audio export or automatic transfer. Local file picker, explicit confirmation for incoming shares. The optional report contains only technical measurements, expected length if entered and unverified voice/route labels. No path, identifiers, waveform, text or audio. A user-selected file provider is external to this app.
+- Optional RECORD_AUDIO only. No backup, call log, digital call stream, tracking, audio export or automatic transfer. Local file picker, explicit confirmation for incoming shares. The optional report contains only technical measurements, expected length if entered and unverified voice/route labels. No path, identifiers, waveform, text or audio. A user-selected file provider is external to this app.
 
 ## Device-free and emulator verification
 

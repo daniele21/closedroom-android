@@ -102,7 +102,7 @@ Use the same revision, build and carrier mode for both G1 rows. Record the obser
 
 The future controller should distinguish readiness from verified audio. Show the observed route or “Unknown”, recording status and a persistent Stop action. If capture is interrupted or the route changes, flag the affected interval, preserve recoverable data privately and require a fresh explicit start after interruption. Never silently substitute the phone microphone. Lab waveform, level, silence and channel similarity are local diagnostics only. Mono may contain both voices, and stereo may duplicate a mix. Neither format nor signal activity establishes intelligibility.
 
-[Audio Lab 0.3](../../tools/audio-lab/README.md) is an optional on-device inspection tool. It cannot grant access to call audio, qualify a route or unlock adoption. The two session files require matching target, source revision, firmware and cellular conditions. Confirm the same operator privately. Exclude Wi-Fi calling.
+[Audio Lab 0.4](../../tools/audio-lab/README.md) is an optional on-device inspection tool. It cannot grant access to call audio, qualify a route or unlock adoption. The two session files require matching target, source revision, firmware and cellular conditions. Confirm the same operator privately. Exclude Wi-Fi calling.
 
 ## Adoption — WS-0b
 

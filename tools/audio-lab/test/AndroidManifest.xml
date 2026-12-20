@@ -2,5 +2,5 @@
     package="app.closedroom.audiolab.test">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
     <application android:allowBackup="false" android:label="Audio Lab smoke"/>
-    <instrumentation android:name=".LabSmoke" android:targetPackage="app.closedroom.audiolab3"/>
+    <instrumentation android:name=".LabSmoke" android:targetPackage="app.closedroom.audiolab4"/>
 </manifest>
