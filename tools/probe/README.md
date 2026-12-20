@@ -51,14 +51,9 @@ G1_SCREEN_STATE=foreground \
 tools/probe/run_g1_session.sh
 ```
 
-It performs doctor/build/cleanup once, runs the required three 60-second captures, pauses after each
-capture for **on-device** listening, records only human verdicts + technical device metadata, and
-verifies cleanup before the next run. Generated evidence is kept under
-`tools/probe/evidence/local/` and ignored by Git.
+Run a second session with the Bluetooth headset and screen locked. Select `bluetooth` as the route and `screen-off` as the screen state. Record classic, LE Audio or unknown once, without the device name. Use the same target, build, revision and cellular mode. Before testing, check the microphone with a short local memo and delete it.
 
-The script deliberately cannot decide intelligibility itself because moving call audio to the host
-would violate the diagnostic privacy boundary. The only manual inputs are the call readiness and
-local/remote intelligibility/leakage verdicts.
+Each run needs a separate agreed call. Keep other recorders off. Verify live two-way audio and the actual headset route throughout, away from the handset. Interrupt immediately if either participant loses audio. After hanging up, verify microphone recovery with a new short local memo and delete it. Listen on the phone, optionally with [Audio Lab](../audio-lab/README.md), then close the file before confirming the verdict. Never send audio to the host. The runner records only technical fields and strict categorical answers under `evidence/local/`.
 
 ## G1 run
 
@@ -71,7 +66,7 @@ tools/probe/run_capture.sh voice-call 60 stereo
 During the 60 seconds:
 
 1. use a normal carrier call;
-2. keep the route on **earpiece** for the P0 case;
+2. stay on the selected route throughout the run;
 3. local speaker says a short fixed phrase;
 4. remote speaker answers with a different short fixed phrase;
 5. alternate speech and short silences so the two sides are distinguishable.
@@ -81,7 +76,7 @@ or the capture blocks. A failed/interrupted run removes its generated WAV. A suc
 on-device for inspection.
 
 After capture, inspect the WAV **on the phone**. Speakerphone acoustic leakage is not proof of direct
-remote capture; earpiece is the primary discriminator.
+remote capture; a connected headset may be used for media only, so check the call route separately.
 
 Record a verdict using only technical metadata:
 
@@ -128,15 +123,11 @@ workstream.
 
 Do not close G1 on one lucky sample.
 
-The workstream requires **three 60–120 second successful runs per required route/state** with:
+Two independent sessions are required on the target Galaxy A56, using ClosedRoom alone without root. The earpiece control is foreground. The Bluetooth headset session is locked with the screen off. For each, require at least three successful 60–120 s calls. The runner checks the direct combined source, non-root identity, PCM length within one second, nonzero payload, both intelligibility verdicts, live audio, actual route, screen, microphone recovery and cleanup. An unknown transport must still be a confirmed cellular call.
 
-- non-root shell UID;
-- local voice intelligible;
-- remote voice intelligible;
-- no competing recorder;
-- cleanup verified after each run.
+`ROUTE_GO` applies only to the selected route and state. Short sessions, controls, Wi-Fi calling and other states can receive at most `DIAGNOSTIC`. A `NOT_GO`, missing final outcome, failed cleanup or interrupted session never qualifies. Compare both reports against the [workstream](../../docs/workstreams/privileged-call-recorder-v0.md) before recording the G1 decision. The separate 30-minute endurance test is due after G3.
 
-Missing physical-device access is pending evidence, not a failed feasibility result.
+Device-free runner tests use stub processes only. Run `python3 tools/probe/test_g1_session.py`. Missing device evidence stays pending.
 
 ## Reference boundary
 

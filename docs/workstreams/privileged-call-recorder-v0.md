@@ -1,8 +1,6 @@
 # Privileged call recorder V0
 
-Status: active  
-Owner: ClosedRoom Android  
-Read when: resuming V0 recorder development
+Active · ClosedRoom Android · V0 discovery
 
 ## Product intent and milestones
 
@@ -78,17 +76,33 @@ States: READY, ACTIVE, BLOCKED, DONE, DEFERRED (optional). Evidence closes gates
 
 WS-0a: probe build/ADB/cleanup only. WS-1: identify phone; control can run immediately but never replaces G1.
 
-Contract: model/OEM/build/ABI, carrier/mode (VoLTE/VoWiFi/other/unknown), required routes/screen/background, ADB authorization. Earpiece first; Bluetooth if required; missing facts unresolved.
+Contract: model/OEM/build/ABI, carrier mode, actual route and screen state, ADB authorization. Use the earpiece as a control and require locked Bluetooth. See [reference evidence and failure cases](../research/bluetooth-carrier-calls.md).
 
 Run metadata: revision, UID/SELinux, API/attribution, format/duration, route/mode/screen, each voice present/intelligible, errors/verdict/cleanup. Inspect/delete audio locally.
 
 1. Own `app_process`: verify shell; ping/version/status; smallest AOSP/Apache capture; PCM/WAV if simpler; explicit stop/kill/cleanup.
 2. Alternate distinct fixed phrases/silence; assess each voice. Speaker acoustic leakage is not direct RX proof; preserve call audibility.
 3. G1: three 60–120 s successes per required route, expected screen/background, no competing recorder. Declare optional-route limits.
-4. Earpiece P0; screen/background P0 if required; repeat start/stop and speaker P1 unless required; Bluetooth/app-kill after base success.
+4. Both rows below are P0. Speakerphone and other screen states are diagnostic. App death belongs to later reliability testing.
 5. Stop control before probe. Vary identity/permissions/source/attribution/policy/route singly; hold successful source fixed for format diagnosis.
 
 Default budget: eight engineering hours across WS-0a/1/2/3, excluding device-access waiting. Pivot after two same-signature repairs. At expiry choose GO/NARROW_SCOPE/STOP; extension requires explicit scope/budget decision. Missing device access is pending evidence, not failed feasibility.
+
+### Bluetooth decision and physical acceptance
+
+The job is to replay both sides of a carrier call made in a Bluetooth headset on a stock Galaxy A56 (SM-A566B, Android 17 target). Use ClosedRoom alone, with explicit start for each agreed test call. Keep the OEM recorder and all other recorders off. A connected headset icon alone cannot establish the call route.
+
+| Check | Evidence required |
+| --- | --- |
+| WS-3 / G1, earpiece control | Three successful 60–120 s foreground runs on the target. |
+| WS-3 / G1, Bluetooth headset | Three additional successful 60–120 s runs with the phone locked, screen off and call audio confirmed through the headset throughout. Keep the phone away from the earpieces, with the other participant in a different room. |
+| WS-10a, Bluetooth endurance after G3 | One uninterrupted 30-minute call with the phone locked during the timed interval. Check both voices at the start, every five minutes and at the end. Verify elapsed vs playable duration, absent gaps, Stop, cleanup and microphone recovery. Repeat on the release candidate. |
+
+Use the same revision, build and carrier mode for both G1 rows. Record the observed headset profile once per session (classic, LE or unknown). Each run requires a separate agreed call. Check distinct phrases in each direction and then overlap. Both participants must hear the live call normally. Hang up before playback. Immediately record, play and delete a fresh local voice memo. Stop testing if this fails or remains unconfirmed. Verify each phrase on local playback, then remove the probe audio. Retain only categorical outcomes. A missing check, route switch or suspected acoustic leakage leaves that cell inconclusive. A missing voice or failed recovery blocks acceptance. Never pool routes or extrapolate to Wi-Fi Calling. A screen-off label alone cannot prove a locked device.
+
+The future controller should distinguish readiness from verified audio. Show the observed route or “Unknown”, recording status and a persistent Stop action. If capture is interrupted or the route changes, flag the affected interval, preserve recoverable data privately and require a fresh explicit start after interruption. Never silently substitute the phone microphone. Lab waveform, level, silence and channel similarity are local diagnostics only. Mono may contain both voices, and stereo may duplicate a mix. Neither format nor signal activity establishes intelligibility.
+
+[Audio Lab 0.2](../../tools/audio-lab/README.md) is an optional on-device inspection tool. It cannot grant access to call audio, qualify a route or unlock adoption. The two session files require matching target, source revision, firmware and cellular conditions. Confirm the same operator privately. Exclude Wi-Fi calling.
 
 ## Adoption — WS-0b
 
@@ -151,9 +165,7 @@ Journey: Developer Options/Wireless debugging -> own-device pairing/code/key -> 
 
 ## Resume and completion
 
-Next: execute the prepared WS-3 / G1 session on the target phone. WS-0a/WS-1/WS-2 are implemented; WS-3 host orchestration/evidence capture is implemented and ACTIVE. Probe compile/dex plus Android 15 emulator `adb push -> app_process -> info` passed for source head `bf749fcd15fe7160a47540035c0d23ec0475bcde` in Probe check run `36976990799`; observed `uid=2000`, API 35 and probe version 0.1.0. Real carrier-call RX+TX, G1, adoption and IPC gates remain unexecuted.
-
-Recheck head/base. Unresolved: target/routes/source/discovery/auth/FD. Embedded ADB deferred; references are hypotheses.
+WS-3 remains ACTIVE. PR #1 contains the existing probe and session runner. The next decision requires physical evidence for both mandatory rows. There is no documented G1 result on the A56. CI and synthetic lab signals cannot establish it. Record any eventual result against its exact tested revision and phone build. Embedded ADB remains deferred.
 
 Disjoint owners/early convergence, no stacked PRs. Project plan only; no baseline bump.
 

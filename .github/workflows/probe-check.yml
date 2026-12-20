@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "tools/probe/**"
+      - "tools/audio-lab/**"
       - ".github/workflows/probe-check.yml"
   workflow_dispatch:
 
@@ -52,6 +53,9 @@ jobs:
             exit 1
           fi
 
+      - name: Exercise G1 verdicts without devices
+        run: python3 tools/probe/test_g1_session.py -v
+
       - name: Compile and dex probe
         env:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
@@ -83,6 +87,9 @@ jobs:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: tools/probe/build_probe.sh
 
+      - name: Verify Audio Lab with synthetic signals and build both test packages
+        run: tools/audio-lab/build.sh
+
       - name: Allow emulator KVM access
         run: |
           if [[ -e /dev/kvm ]]; then
@@ -103,3 +110,4 @@ jobs:
             adb push tools/probe/build/closedroom-probe.jar /data/local/tmp/closedroom-probe.jar >/dev/null
             INFO="$(adb shell env CLASSPATH=/data/local/tmp/closedroom-probe.jar app_process / com.closedroom.probe.CallAudioProbe info | tr -d '\r')"; echo "$INFO"; echo "$INFO" | grep -F "CRPROBE result=info"; echo "$INFO" | grep -F "uid=2000"
             adb shell rm -f /data/local/tmp/closedroom-probe.jar
+            tools/audio-lab/test/emulator.sh
