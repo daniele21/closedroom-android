@@ -102,7 +102,7 @@ Use the same revision, build and carrier mode for both G1 rows. Record the obser
 
 The future controller should distinguish readiness from verified audio. Show the observed route or “Unknown”, recording status and a persistent Stop action. If capture is interrupted or the route changes, flag the affected interval, preserve recoverable data privately and require a fresh explicit start after interruption. Never silently substitute the phone microphone. Lab waveform, level, silence and channel similarity are local diagnostics only. Mono may contain both voices, and stereo may duplicate a mix. Neither format nor signal activity establishes intelligibility.
 
-[Audio Lab 0.4](../../tools/audio-lab/README.md) is an optional on-device inspection tool. It cannot grant access to call audio, qualify a route or unlock adoption. The two session files require matching target, source revision, firmware and cellular conditions. Confirm the same operator privately. Exclude Wi-Fi calling.
+[Audio Lab 0.4.1](../../tools/audio-lab/README.md) is an optional on-device inspection tool. It cannot grant access to call audio, qualify a route or unlock adoption. The two session files require matching target, source revision, firmware and cellular conditions. Confirm the same operator privately. Exclude Wi-Fi calling.
 
 ## Adoption — WS-0b
 
@@ -164,6 +164,8 @@ Journey: Developer Options/Wireless debugging -> own-device pairing/code/key -> 
 - Emulator never proves RX+TX. Reuse evidence only with justified source/tree/base/gates/environment identity.
 
 ## Resume and completion
+
+The 0.4 speakerphone control is withdrawn after a reported microphone silencing warning and a call disruption on the A56. Causality remains unknown. Do not repeat this control. This is neither a G1 result nor authorization to skip G3.
 
 WS-3 remains ACTIVE. PR #1 contains the existing probe and session runner. The next decision requires physical evidence for both mandatory rows. There is no documented G1 result on the A56. CI and synthetic lab signals cannot establish it. Record any eventual result against its exact tested revision and phone build. Embedded ADB remains deferred.
 

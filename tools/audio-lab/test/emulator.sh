@@ -15,7 +15,7 @@ finish() {
     device uninstall "$pkg" || true
 }
 trap finish EXIT
-device install ClosedRoom-AudioLab-0.4.apk
+device install ClosedRoom-AudioLab-0.4.1.apk
 device install smoke.apk
 result=$(device shell am instrument -w "app.closedroom.audiolab.test/.LabSmoke" | tr -d '\r')
 printf '%s\n' "$result"

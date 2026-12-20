@@ -106,7 +106,7 @@ final class Signal {
 
     // Only fixed keys and numeric/derived fields. Never include a URI, device, file name or envelope.
     String report(long expectedMs) {
-        StringBuilder text = new StringBuilder("closedroom_lab=0.4\n");
+        StringBuilder text = new StringBuilder("closedroom_lab=0.4.1\n");
         text.append("rate_hz=").append(rate).append("\nchannels=").append(channels);
         text.append("\nduration_ms=").append(millis()).append("\nthreshold_dbfs=").append(FLOOR_DB);
         if (expectedMs > 0) text.append("\nexpected_ms=").append(expectedMs)

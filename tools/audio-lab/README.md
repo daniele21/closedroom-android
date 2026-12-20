@@ -1,12 +1,10 @@
-# ClosedRoom Audio Lab 0.4
+# ClosedRoom Audio Lab 0.4.1
 
-An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. It can attempt a foreground acoustic recording with the ordinary microphone. It has a separate package from Lab 0.1/0.2/0.3 and from the future product.
+An optional Android diagnostic for listening to an agreed test call **after hang-up**. The [G1 runner](../probe/README.md) remains the evidence owner. This tool is independent of the recorder, needs no Samsung application, no root and no elevated permissions. The in-call acoustic trial has been withdrawn. Prior installations remain unchanged. Do not retry the 0.4 speakerphone trial. Private recordings are lost on uninstall.
 
-## Hands-free acoustic trial
+## A56 incident
 
-Select Registra in vivavoce. Agree the trial with the other participant, enable speakerphone in the phone app, then return to the lab and explicitly start. Keep the screen open and alternate two phrases. The system can deny or silence MIC during a carrier call. Acoustic echo cancellation can remove the remote voice even with a nonzero meter. No automatic route change, direct line access or fallback. A speakerphone result never qualifies G1.
-
-Stop before hanging up. Pausing the activity or reaching 120 seconds also stops the attempt. A detected muted input or no signal for the initial five seconds aborts it. A completed trial remains as one private M4A in no-backup storage until deleted. The app removes unfinished files at next launch. Hang up, review both phrases on the phone and delete the trial before starting another. Neither the file nor the meter certifies both voices.
+A tester observed loss of live audio in both directions followed by disconnection and reported the microphone silencing warning. This identifies a silenced recorder client. It cannot establish why the call ended. No privileged fallback. Existing completed samples retain playback and deletion. The short microphone check is only for after hang-up.
 
 ## Bluetooth and microphone recovery
 
